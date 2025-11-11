@@ -1,58 +1,50 @@
-# LastDance API 변경사항 (Test 서버)
-
-## 📋 개요
-
-**배포 일자**: 2025년 11월 11일  
-**서버**: Test 서버  
-**주요 변경**: 이미지 매칭 기능 추가 및 성능 최적화
-
----
-
-## 🆕 추가된 API
-
-### POST `/api/v1/artworks/match` - 작품 이미지 매칭
-
-업로드된 이미지와 유사한 작품을 데이터베이스에서 찾습니다.
-
-#### ⚡ 특징
-- **AI 기반 이미지 매칭**: DINOv2 모델 사용
-- **빠른 응답 속도**: 평균 1.7초 (기존 24초 → 93% 개선)
-- **높은 인식률**: 테스트 결과 100% (12/12)
-- **실시간 검색**: pgvector 기반 벡터 유사도 검색
-
----
-
-#### 📥 Request
-
-**Endpoint**: `POST /api/v1/artworks/match`
-
-**Headers**:
-```
-Content-Type: application/json
-```
-
-**Body**:
-```json
-{
+<html><head></head><body><h1>LastDance API 변경사항 (Test 서버)</h1>
+<h2>📋 개요</h2>
+<p><strong>배포 일자</strong>: 2025년 11월 11일<br>
+<strong>서버</strong>: Test 서버
+<strong>주요 변경</strong>:</p>
+<ul>
+<li>이미지 매칭 기능 추가 및 성능 최적화</li>
+<li>이미지 업로드 방식 변경 (Reaction, Artwork, Exhibition)</li>
+<li>S3 이미지 자동 관리</li>
+<li>Artwork 임베딩 자동 생성</li>
+</ul>
+<hr>
+<h2>🆕 추가된 API</h2>
+<h3>POST <code>/api/v1/artworks/match</code> - 작품 이미지 매칭</h3>
+<p>업로드된 이미지와 유사한 작품을 데이터베이스에서 찾습니다.</p>
+<h4>⚡ 특징</h4>
+<ul>
+<li><strong>AI 기반 이미지 매칭</strong>: DINOv2 모델 사용</li>
+<li><strong>빠른 응답 속도</strong>: 평균 1.7초 (기존 24초 → 93% 개선)</li>
+<li><strong>높은 인식률</strong>: 테스트 결과 100% (12/12)</li>
+<li><strong>실시간 검색</strong>: pgvector 기반 벡터 유사도 검색</li>
+</ul>
+<hr>
+<h4>📥 Request</h4>
+<p><strong>Endpoint</strong>: <code>POST /api/v1/artworks/match</code></p>
+<p><strong>Headers</strong>:</p>
+<pre><code>Content-Type: application/json
+</code></pre>
+<p><strong>Body</strong>:</p>
+<pre><code class="language-json">{
   "image_base64": "iVBORw0KGgoAAAANSUhEUgAA...",  // Required
   "threshold": 0.5                                // Optional (기본값: 0.7)
 }
-```
-
-**Parameters**:
-- `image_base64` (string, required): Base64로 인코딩된 작품 이미지
-- `threshold` (number, optional): 유사도 임계값 (0.0 ~ 1.0)
-  - 기본값: `0.7`
-  - **권장값: `0.5`** (테스트 결과 기반)
-  - 낮을수록 더 많은 작품 매칭 (관대)
-  - 높을수록 정확한 작품만 매칭 (엄격)
-
----
-
-#### 📤 Response (200 OK)
-
-```json
-{
+</code></pre>
+<p><strong>Parameters</strong>:</p>
+<ul>
+<li><code>image_base64</code> (string, required): Base64로 인코딩된 작품 이미지</li>
+<li><code>threshold</code> (number, optional): 유사도 임계값 (0.0 ~ 1.0)
+<ul>
+<li>기본값: <code>0.7</code></li>
+<li><strong>권장값: <code>0.5</code></strong> (테스트 결과 기반)</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h4>📤 Response (200 OK)</h4>
+<pre><code class="language-json">{
   "matched": true,
   "total_matches": 3,
   "threshold": 0.5,
@@ -71,172 +63,250 @@ Content-Type: application/json
           "venue_name": "국립현대미술관"
         }
       ]
-    },
-    {
-      "artwork_id": 5,
-      "title": "Impression Sunrise",
-      "artist_id": 1,
-      "artist_name": "Claude Monet",
-      "thumbnail_url": "https://s3.amazonaws.com/...",
-      "similarity": 0.7245,
-      "exhibitions": [
-        {
-          "id": 1,
-          "title": "인상주의의 거장들",
-          "venue_name": "국립현대미술관"
-        }
-      ]
     }
   ]
 }
-```
+</code></pre>
+<hr>
+<h2>🔥 Breaking Changes (매우 중요!)</h2>
+<h3>1. Reaction API - 이미지 업로드 방식 변경</h3>
+<p><strong>영향받는 API</strong>:</p>
+<ul>
+<li><code>POST /api/v1/reactions</code> (반응 생성)</li>
+<li><code>PUT /api/v1/reactions/{id}</code> (반응 수정)</li>
+<li><code>DELETE /api/v1/reactions/{id}</code> (반응 삭제)</li>
+</ul>
+<h4>POST <code>/api/v1/reactions</code> - 반응 생성</h4>
+<p><strong>Before (Prod)</strong>:</p>
+<pre><code class="language-json">POST /api/v1/reactions
+Content-Type: application/json
 
-**Response Fields**:
-- `matched` (boolean): 매칭 성공 여부 (threshold 이상인 작품이 있는지)
-- `total_matches` (integer): 매칭된 작품 총 개수
-- `threshold` (number): 사용된 임계값
-- `results` (array): 매칭 결과 목록 (유사도 높은 순으로 정렬)
-  - `artwork_id`: 작품 ID
-  - `title`: 작품 제목
-  - `artist_id`: 작가 ID
-  - `artist_name`: 작가 이름
-  - `thumbnail_url`: 썸네일 URL
-  - `similarity`: 유사도 점수 (0.0 ~ 1.0, 1.0이 완벽히 일치)
-  - `exhibitions`: 해당 작품이 전시된 전시 목록
-
----
-
-#### 🚨 Error Responses
-
-**400 Bad Request** - 잘못된 요청
-```json
 {
-  "detail": "이미지 데이터가 유효하지 않습니다"
+  "artwork_id": 1,
+  "visitor_id": 1,
+  "visit_id": 1,
+  "comment": "너무 아름다워요",
+  "image_url": "https://s3.amazonaws.com/...",  // URL 문자열
+  "tag_ids": [1, 2, 3]                          // JSON 문자열
 }
-```
+</code></pre>
+<p><strong>After (Test)</strong>:</p>
+<pre><code>POST /api/v1/reactions
+Content-Type: multipart/form-data
 
-**422 Validation Error** - 유효성 검증 실패
-```json
+visitor_id: 1
+artwork_id: 1
+visit_id: 1
+comment: 너무 아름다워요
+image: (binary file)                             // ✅ 파일 직접 업로드
+tag_ids: "[1,2,3]"                              // ✅ JSON 문자열
+</code></pre>
+<p><strong>주요 변경</strong>:</p>
+<ul>
+<li><code>Content-Type: application/json</code> → <code>multipart/form-data</code></li>
+<li><code>image_url</code> (String) → <code>image</code> (File binary)</li>
+<li><code>tag_ids</code> (Integer[]) → <code>tag_ids</code> (JSON String, 예: "[1,2,3]")</li>
+<li><code>image</code> 필드가 <strong>필수</strong></li>
+</ul>
+<p><strong>추가 기능</strong>:</p>
+<ul>
+<li>✅ S3 경로 구조화: <code>reactions/{env}/exhibition_{id}/visitor_{id}_{uuid}.jpg</code></li>
+<li>✅ 수정 시 기존 이미지 자동 삭제 + 새 이미지 업로드</li>
+<li>✅ 삭제 시 S3 이미지 자동 삭제</li>
+</ul>
+<p><strong>변경 이유</strong>:</p>
+<ul>
+<li>클라이언트에서 S3 직접 업로드 불필요</li>
+<li>서버에서 이미지 관리 일원화</li>
+<li>S3 스토리지 용량 관리 효율화</li>
+<li>이미지 매칭은 base64, 저장은 파일로 분리</li>
+</ul>
+<hr>
+<h3>2. Artwork API - 이미지 업로드 방식 변경 (현재까지는 관리자 전용)</h3>
+<p><strong>영향받는 API</strong>:</p>
+<ul>
+<li><code>POST /api/v1/artworks</code> (작품 생성)</li>
+<li><code>PUT /api/v1/artworks/{id}</code> (작품 수정)</li>
+<li><code>DELETE /api/v1/artworks/{id}</code> (작품 삭제)</li>
+</ul>
+<h4>POST <code>/api/v1/artworks</code> - 작품 생성</h4>
+<p><strong>Before (Prod)</strong>:</p>
+<pre><code class="language-json">POST /api/v1/artworks
+Content-Type: application/json
+X-API-Key: your-api-key
+
 {
-  "detail": [
-    {
-      "loc": ["body", "threshold"],
-      "msg": "ensure this value is less than or equal to 1.0",
-      "type": "value_error.number.not_le"
-    }
-  ]
+  "title": "Water Lilies",
+  "artist_id": 1,
+  "description": "작품 설명",
+  "year": 1906,
+  "thumbnail_url": "https://s3.amazonaws.com/..."  // URL 문자열
 }
-```
+</code></pre>
+<p><strong>After (Test)</strong>:</p>
+<pre><code>POST /api/v1/artworks
+Content-Type: multipart/form-data
+X-API-Key: your-api-key
 
-**500 Internal Server Error** - 서버 오류
-```json
+title: Water Lilies
+artist_id: 1
+description: 작품 설명
+year: 1906
+thumbnail: (binary file)                           // ✅ 파일 직접 업로드
+</code></pre>
+<p><strong>주요 변경</strong>:</p>
+<ul>
+<li><code>Content-Type: application/json</code> → <code>multipart/form-data</code></li>
+<li><code>thumbnail_url</code> (String) → <code>thumbnail</code> (File binary)</li>
+<li><code>thumbnail</code> 필드가 <strong>필수</strong></li>
+</ul>
+<p><strong>추가 기능</strong>:</p>
+<ul>
+<li>✅ S3 경로: <code>artworks/{uuid}.jpg</code></li>
+<li>✅ <strong>생성 시 DINOv2 임베딩 자동 생성</strong> (약 3초 소요, 백그라운드 처리)</li>
+<li>✅ <strong>수정 시 임베딩 자동 재생성</strong></li>
+<li>✅ 수정 시 기존 이미지 삭제 + 새 이미지 업로드</li>
+<li>✅ 삭제 시 S3 이미지 자동 삭제</li>
+</ul>
+<hr>
+<h3>3. Exhibition API - 이미지 업로드 방식 변경 (관리자 전용)</h3>
+<p><strong>영향받는 API</strong>:</p>
+<ul>
+<li><code>POST /api/v1/exhibitions</code> (전시 생성)</li>
+<li><code>PUT /api/v1/exhibitions/{id}</code> (전시 수정)</li>
+<li><code>DELETE /api/v1/exhibitions/{id}</code> (전시 삭제)</li>
+</ul>
+<h4>POST <code>/api/v1/exhibitions</code> - 전시 생성</h4>
+<p><strong>Before (Prod)</strong>:</p>
+<pre><code class="language-json">POST /api/v1/exhibitions
+Content-Type: application/json
+X-API-Key: your-api-key
+
 {
-  "detail": "이미지 매칭 중 오류가 발생했습니다"
+  "title": "인상주의의 거장들",
+  "description_text": "전시 설명",
+  "start_date": "2025-01-01",
+  "end_date": "2025-12-31",
+  "venue_id": 1,
+  "cover_image_url": "https://s3.amazonaws.com/...",  // URL 문자열
+  "artwork_ids": [1, 2, 3]                             // Integer 배열
 }
-```
+</code></pre>
+<p><strong>After (Test)</strong>:</p>
+<pre><code>POST /api/v1/exhibitions
+Content-Type: multipart/form-data
+X-API-Key: your-api-key
 
----
-
-## 📱 iOS 연동 예시
-
-### Swift 코드 예시
-
-```swift
-struct ArtworkMatchRequest: Encodable {
-    let imageBase64: String
-    let threshold: Double?
+title: 인상주의의 거장들
+description_text: 전시 설명
+start_date: 2025-01-01
+end_date: 2025-12-31
+venue_id: 1
+cover_image: (binary file)                             // ✅ 파일 직접 업로드 (선택)
+artwork_ids: "[1,2,3]"                                // ✅ JSON 문자열 (선택)
+</code></pre>
+<p><strong>주요 변경</strong>:</p>
+<ul>
+<li><code>Content-Type: application/json</code> → <code>multipart/form-data</code></li>
+<li><code>cover_image_url</code> (String) → <code>cover_image</code> (File binary, <strong>Optional</strong>)</li>
+<li><code>artwork_ids</code> (Integer[]) → <code>artwork_ids</code> (JSON String, Optional)</li>
+</ul>
+<p><strong>추가 기능</strong>:</p>
+<ul>
+<li>✅ S3 경로: <code>exhibitions/{uuid}.jpg</code></li>
+<li>✅ 수정 시 기존 커버 이미지 삭제 + 새 이미지 업로드</li>
+<li>✅ 삭제 시 S3 커버 이미지 자동 삭제</li>
+</ul>
+<hr>
+<h3>4. TagResponse - category 필드 변경</h3>
+<p><strong>영향받는 API</strong>:</p>
+<ul>
+<li><code>GET /api/v1/tags</code> (태그 목록 조회)</li>
+<li><code>GET /api/v1/tags/{tag_id}</code> (태그 상세 조회)</li>
+<li><code>GET /api/v1/reactions</code> (반응 목록 - tags 필드 포함)</li>
+<li><code>GET /api/v1/reactions/{reaction_id}</code> (반응 상세 - tags 필드 포함)</li>
+</ul>
+<p><strong>Before (Prod)</strong>:</p>
+<pre><code class="language-json">{
+  "id": 1,
+  "name": "감동적이에요",
+  "category_id": 1,  // ❌ Integer ID만 제공
+  "color_hex": "#FF0000"
 }
-
-struct ArtworkMatchResponse: Decodable {
-    let matched: Bool
-    let totalMatches: Int
-    let threshold: Double
-    let results: [ArtworkMatchResult]
+</code></pre>
+<p><strong>After (Test)</strong>:</p>
+<pre><code class="language-json">{
+  "id": 1,
+  "name": "감동적이에요",
+  "category": {      // ✅ 객체로 변경
+    "id": 1,
+    "name": "감정",
+    "color_hex": "#FF6B6B"
+  },
+  "color_hex": "#FF0000"
 }
-
-struct ArtworkMatchResult: Decodable {
-    let artworkId: Int
-    let title: String
-    let artistId: Int
-    let artistName: String
-    let thumbnailUrl: String?
-    let similarity: Double
-    let exhibitions: [ExhibitionSummary]
+</code></pre>
+<p><strong>영향</strong>:</p>
+<ul>
+<li>⚠️ <code>category_id</code> 직접 참조하는 코드 수정 필요</li>
+<li>✅ <code>category.id</code>로 변경</li>
+</ul>
+<hr>
+<h2>🔄 호환되는 변경사항 (Breaking 아님)</h2>
+<h3>1. API 문서 한글화</h3>
+<p>모든 엔드포인트의 Summary가 한글로 변경되었습니다.</p>
+<p><strong>변경 전</strong> → <strong>변경 후</strong>:</p>
+<ul>
+<li><code>Get Artists</code> → <code>작가 목록 조회</code></li>
+<li><code>Create Artist</code> → <code>작가 생성</code></li>
+<li><code>Get Artworks</code> → <code>작품 목록 조회</code></li>
+<li>등등...</li>
+</ul>
+<p><strong>영향</strong>:</p>
+<ul>
+<li>✅ API 기능 변경 없음</li>
+<li>✅ 문서 가독성 개선</li>
+</ul>
+<hr>
+<h3>2. Response Body 편의 필드 추가</h3>
+<p>기존 API의 Response에 <strong>편의 필드</strong>가 추가되었습니다.</p>
+<h4>ArtworkResponse (작품 목록/상세)</h4>
+<p><strong>추가된 필드</strong>:</p>
+<pre><code class="language-json">{
+  "artist_name": "Claude Monet",  // ✨ 새로 추가
+  "reaction_count": 5              // ✨ 새로 추가
 }
-```
-
----
-
-## 🔄 변경된 API
-
-### 1. API 문서 한글화
-
-모든 엔드포인트의 Summary가 한글로 변경되었습니다.
-
-**변경 전** → **변경 후**:
-- `Get Artists` → `작가 목록 조회`
-- `Create Artist` → `작가 생성`
-- `Get Artworks` → `작품 목록 조회`
-- `Create Artwork` → `작품 생성`
-- `Get Exhibitions` → `전시 목록 조회`
-- 등등...
-
-**영향**: 
-- ✅ API 기능 변경 없음
-- ✅ 문서 가독성 개선
-
----
-
-### 2. Response Body 개선
-
-기존 API의 Response에 **편의 필드**가 추가되었습니다.
-
-#### 📦 ArtworkResponse (작품 목록/상세)
-
-**추가된 필드**:
-```json
-{
-  "artist_name": "Claude Monet",  // ✨ 새로 추가 (기존: artist 객체에서만 조회 가능)
-  "reaction_count": 5              // ✨ 새로 추가 (해당 작품의 반응 개수)
-}
-```
-
-**장점**:
-- 작가 이름을 바로 표시 가능 (중첩 객체 접근 불필요)
-- 작품별 인기도 표시 가능
-
----
-
-#### 📦 ExhibitionResponse (전시 목록/상세)
-
-**추가된 필드**:
-```json
-{
-  "venue_name": "국립현대미술관",  // ✨ 새로 추가 (기존: venue 객체에서만 조회 가능)
-  "artists": [                      // ✨ 새로 추가 (참여 작가 목록)
+</code></pre>
+<p><strong>장점</strong>:</p>
+<ul>
+<li>작가 이름을 바로 표시 가능</li>
+<li>작품별 인기도 표시 가능</li>
+</ul>
+<hr>
+<h4>ExhibitionResponse (전시 목록/상세)</h4>
+<p><strong>추가된 필드</strong>:</p>
+<pre><code class="language-json">{
+  "venue_name": "국립현대미술관",  // ✨ 새로 추가
+  "artists": [                      // ✨ 새로 추가
     {
       "id": 1,
-      "name": "Claude Monet",
-      "profile_image_url": "https://..."
+      "name": "Claude Monet"
     }
   ]
 }
-```
-
-**장점**:
-- 전시 장소를 바로 표시 가능
-- 참여 작가 목록 즉시 확인
-
----
-
-#### 📦 ReactionResponse (반응 목록/상세)
-
-**추가된 필드**:
-```json
-{
+</code></pre>
+<p><strong>장점</strong>:</p>
+<ul>
+<li>전시 장소를 바로 표시 가능</li>
+<li>참여 작가 목록 즉시 확인</li>
+</ul>
+<hr>
+<h4>ReactionResponse (반응 목록/상세)</h4>
+<p><strong>추가된 필드</strong>:</p>
+<pre><code class="language-json">{
   "visitor_name": "홍길동",         // ✨ 새로 추가
   "artwork_title": "Water Lilies",  // ✨ 새로 추가
-  "tags": [                          // ✨ 새로 추가 (태그 상세 정보)
+  "tags": [                          // ✨ 새로 추가
     {
       "id": 1,
       "name": "감동적이에요",
@@ -247,311 +317,14 @@ struct ArtworkMatchResult: Decodable {
     }
   ]
 }
-```
-
-**장점**:
-- 관람객 이름 바로 표시
-- 작품 제목 바로 표시
-- 태그 상세 정보 즉시 확인
-
----
-
-#### 📦 TagResponse (태그 목록/상세)
-
-**변경된 필드**:
-```json
-{
-  // ❌ 제거: "category_id": 1
-  
-  // ✅ 추가: category 객체
-  "category": {
-    "id": 1,
-    "name": "감정",
-    "color_hex": "#FF6B6B"
-  }
-}
-```
-
-**장점**:
-- 카테고리 정보를 바로 사용 가능
-- ID만 있어서 추가 조회 필요 없음
-
----
-
-#### 📦 VisitHistoryResponse (방문 기록 목록)
-
-**추가된 필드**:
-```json
-{
+</code></pre>
+<hr>
+<h4>VisitHistoryResponse (방문 기록 목록)</h4>
+<p><strong>추가된 필드</strong>:</p>
+<pre><code class="language-json">{
   "visitor_name": "홍길동",          // ✨ 새로 추가
   "exhibition_title": "인상주의 전시", // ✨ 새로 추가
-  "reaction_count": 3                 // ✨ 새로 추가 (해당 방문의 반응 개수)
+  "reaction_count": 3                 // ✨ 새로 추가
 }
-```
-
-**장점**:
-- 관람객 이름, 전시 제목 바로 표시
-- 방문별 활동도 파악 가능
-
----
-
-### ⚠️ Breaking Changes
-
-#### 1. Reaction 생성 API - Request 형식 변경
-
-**POST `/api/v1/reactions`** - Content-Type 변경
-
-**Before (Prod)**:
-```json
-POST /api/v1/reactions
-Content-Type: application/json
-
-{
-  "artwork_id": 1,
-  "visitor_id": 1,
-  "visit_id": 1,
-  "comment": "너무 아름다워요",
-  "image_url": "https://s3.amazonaws.com/...",  // URL 문자열
-  "tag_ids": [1, 2, 3]                          // Integer 배열
-}
-```
-
-**After (Test)**:
-```
-POST /api/v1/reactions
-Content-Type: multipart/form-data
-
-artwork_id: 1
-visitor_id: 1
-visit_id: 1
-comment: 너무 아름다워요
-image: (binary file)                             // 파일 직접 업로드
-tag_ids: "1,2,3"                                 // 쉼표 구분 문자열
-```
-
-**주요 변경**:
-- `Content-Type: application/json` → `multipart/form-data`
-- `image_url` (String) → `image` (File binary)
-- `tag_ids` (Integer[]) → `tag_ids` (String, 쉼표 구분)
-- `image` 필드가 **필수**로 변경
-
-**장점**:
-- 이미지를 S3에 먼저 업로드할 필요 없음
-- 한 번의 요청으로 반응 생성 + 이미지 업로드
-- 클라이언트 코드 간소화
-
-**단점**:
-- 기존 코드 수정 필요
-- multipart/form-data 구현 필요
-
----
-
-#### 2. TagResponse의 category_id 제거
-
-**Before (Prod)**:
-```json
-{
-  "id": 1,
-  "name": "감동적이에요",
-  "category_id": 1,  // ← Integer ID만 제공
-  "color_hex": "#FF0000"
-}
-```
-
-**After (Test)**:
-```json
-{
-  "id": 1,
-  "name": "감동적이에요",
-  "category": {      // ← 객체로 변경
-    "id": 1,
-    "name": "감정",
-    "color_hex": "#FF6B6B"
-  },
-  "color_hex": "#FF0000"
-}
-```
-
-**영향**:
-- ⚠️ `category_id` 직접 참조하는 코드 수정 필요
-- ✅ `category.id`로 변경
-
-**Swift 코드 수정 예시**:
-```swift
-// Before
-let categoryId = tag.categoryId
-
-// After  
-let categoryId = tag.category.id
-let categoryName = tag.category.name  // 추가 정보 사용 가능!
-```
-
----
-
-### 호환성 정리
-
-| 변경 유형 | API | 영향 | 대응 필요 |
-|----------|-----|------|----------|
-| 필드 추가 | Artwork, Exhibition, Reaction, VisitHistory | ✅ 호환 | ❌ 불필요 |
-| 필드 변경 | Tag (category_id → category) | ⚠️ Breaking | ✅ **필수** |
-| 기타 | 나머지 전체 | ✅ 호환 | ❌ 불필요 |
-
----
-
-## 🎯 호환성
-
-### ⚠️ Breaking Changes (2개)
-
-**1. Reaction 생성 API**
-
-**영향받는 API**:
-- `POST /api/v1/reactions` (반응 생성)
-
-**필수 수정**:
-- Content-Type: `application/json` → `multipart/form-data`
-- image_url (String) → image (File)
-- tag_ids (Integer[]) → tag_ids (String)
-
-**수정 이유**
-- 모든 사진들이 전부 서버에 올라가니까 S3 스토리지 용량이 점점 커지고 관리하기도 어려워서 이미지 매칭 자체는 base64 형태로 진행하고 반응을 저장할 때 파일 자체를 전송받아 S3 스토리지에 저장하는 것으로 진행
-
----
-
-**2. TagResponse**
-
-**영향받는 API**:
-- `GET /api/v1/tags` (태그 목록 조회)
-- `GET /api/v1/tags/{tag_id}` (태그 상세 조회)
-- `GET /api/v1/reactions` (반응 목록 - tags 필드 포함)
-- `GET /api/v1/reactions/{reaction_id}` (반응 상세 - tags 필드 포함)
-
----
-
-### ✅ 호환되는 변경사항
-
-**추가된 필드** (기존 코드 영향 없음):
-- ArtworkResponse: `artist_name`, `reaction_count`
-- ExhibitionResponse: `venue_name`, `artists`
-- ReactionResponse: `visitor_name`, `artwork_title`, `tags`
-- VisitHistoryResponse: `visitor_name`, `exhibition_title`, `reaction_count`
-
-**영향**: 
-- ✅ 기존 코드 동작 정상
-- ✅ 신규 필드는 선택적 사용
-- ✅ 다른 Request 스키마 변경 없음
-
----
-
-## 📊 성능 개선
-
-### 이미지 매칭 성능
-
-| 항목 | 기존 (Prod) | 개선 (Test) | 향상 |
-|------|-------------|-------------|------|
-| **평균 응답 시간** | 24.53초 | 1.71초 | **93% 단축** |
-| **인식률** | 91.7% | 100% | **+8.3%p** |
-| **최소 응답 시간** | 21.09초 | 0.30초 | **98% 단축** |
-| **최대 응답 시간** | 36.39초 | 4.01초 | **89% 단축** |
-
-### 테스트 결과
-
-**12개 테스트 케이스 (3개 작품 × 4가지 변형)**:
-- 원본 이미지: 100% 인식 (유사도 0.99~1.0)
-- 촬영 이미지: 100% 인식 (유사도 0.79~0.98)
-- 크롭 이미지: 100% 인식 (유사도 0.55~0.91)
-- 조명 변형: 100% 인식 (유사도 0.69~0.84)
-
-**최소 유사도**: 0.5464 (Impression Sunrise 크롭)  
-**권장 threshold**: 0.5
-
----
-
-## 🧪 테스트 방법
-
-### 1. Swagger UI 테스트
-
-```
-http://x.xx.xxx.xxx:8000/docs
-→ POST /api/v1/artworks/match
-→ Try it out
-→ image_base64에 이미지 base64 입력
-→ Execute
-```
-
-### 2. 테스트 이미지 준비
-
-```swift
-// UIImage를 Base64로 변환
-let image = UIImage(named: "test_artwork")!
-let imageData = image.jpegData(compressionQuality: 0.8)!
-let base64String = imageData.base64EncodedString()
-```
-
-### 3. 추천 테스트 시나리오
-
-1. **정상 케이스**: 전시된 작품 촬영 → 매칭 성공
-2. **일부 촬영**: 작품의 일부분만 촬영 → 매칭 성공
-3. **조명 변화**: 다른 조명에서 촬영 → 매칭 성공
-4. **다른 작품**: 전시되지 않은 작품 → 매칭 실패
-
----
-
-## ⚙️ 권장 설정
-
-### Threshold 설정 가이드
-
-| threshold 값 | 설명 | 추천 상황 |
-|-------------|------|----------|
-| **0.5** | 관대한 매칭 | **일반 사용 (추천)** ⭐ |
-| 0.6 | 균형잡힌 매칭 | 정확도 우선 |
-| 0.7 | 엄격한 매칭 | 확실한 경우만 |
-
-### 이미지 전처리 권장사항
-
-```swift
-// JPEG 압축 품질: 0.8
-let imageData = image.jpegData(compressionQuality: 0.8)
-
-// 이미지 크기: 800px 이하 권장
-// (API에서 자동 리사이즈되지만, 전송 속도 개선)
-```
-
----
-
-## 🔗 관련 링크 (테스트 서버)
-
-- **API 문서**: 팀 노션 API 기능 명세서 페이지 참고
-
----
-
-## 📅 배포 일정
-
-- [x] Test 서버 배포: 2025-11-11
-- [ ] iOS 팀 테스트: 2025-11-1X ~ 2025-11-1X
-- [ ] Prod 서버 배포: 2025-11-1X (예정)
-
----
-
-## ✅ 체크리스트
-
-### iOS 팀 확인 사항
-
-- [ ] Test 서버 접속 확인
-- [ ] 이미지 매칭 API 테스트
-- [ ] 다양한 조건에서 테스트 (조명, 각도, 거리)
-- [ ] 응답 속도 확인
-- [ ] 에러 처리 확인
-- [ ] **⚠️ Reaction 생성 API 변경사항 반영 (multipart/form-data)**
-- [ ] **⚠️ TagResponse 변경사항 반영 (category_id → category)**
-- [ ] SwiftData 모델 호환성 확인
-  - [ ] Reaction 생성 로직 수정 (multipart/form-data)
-  - [ ] Tag 모델 수정
-  - [ ] Reaction 모델 확인 (tags 필드)
-- [ ] 추가된 필드 활용 (artist_name, reaction_count 등)
-
-### 필요 시 추가 작업
-
-- [ ] threshold 값 조정 요청
-- [ ] Response 필드 추가 요청
-- [ ] 성능 이슈 보고
-- [ ] Breaking Changes 대응 완료 확인
+</code></pre>
+<hr>
