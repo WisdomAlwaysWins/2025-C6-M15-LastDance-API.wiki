@@ -145,11 +145,6 @@ Content-Type: application/json
 struct ArtworkMatchRequest: Encodable {
     let imageBase64: String
     let threshold: Double?
-    
-    enum CodingKeys: String, CodingKey {
-        case imageBase64 = "image_base64"
-        case threshold
-    }
 }
 
 struct ArtworkMatchResponse: Decodable {
@@ -157,13 +152,6 @@ struct ArtworkMatchResponse: Decodable {
     let totalMatches: Int
     let threshold: Double
     let results: [ArtworkMatchResult]
-    
-    enum CodingKeys: String, CodingKey {
-        case matched
-        case totalMatches = "total_matches"
-        case threshold
-        case results
-    }
 }
 
 struct ArtworkMatchResult: Decodable {
@@ -174,44 +162,6 @@ struct ArtworkMatchResult: Decodable {
     let thumbnailUrl: String?
     let similarity: Double
     let exhibitions: [ExhibitionSummary]
-    
-    enum CodingKeys: String, CodingKey {
-        case artworkId = "artwork_id"
-        case title
-        case artistId = "artist_id"
-        case artistName = "artist_name"
-        case thumbnailUrl = "thumbnail_url"
-        case similarity
-        case exhibitions
-    }
-}
-
-// 사용 예시
-func matchArtwork(image: UIImage) async throws -> ArtworkMatchResponse {
-    guard let imageData = image.jpegData(compressionQuality: 0.8) else {
-        throw NetworkError.invalidImage
-    }
-    
-    let base64String = imageData.base64EncodedString()
-    let request = ArtworkMatchRequest(
-        imageBase64: base64String,
-        threshold: 0.5  // 권장값
-    )
-    
-    let url = URL(string: "http://3.35.190.213:8000/api/v1/artworks/match")!
-    var urlRequest = URLRequest(url: url)
-    urlRequest.httpMethod = "POST"
-    urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    urlRequest.httpBody = try JSONEncoder().encode(request)
-    
-    let (data, response) = try await URLSession.shared.data(for: urlRequest)
-    
-    guard let httpResponse = response as? HTTPURLResponse,
-          httpResponse.statusCode == 200 else {
-        throw NetworkError.serverError
-    }
-    
-    return try JSONDecoder().decode(ArtworkMatchResponse.self, from: data)
 }
 ```
 
@@ -385,60 +335,6 @@ tag_ids: "1,2,3"                                 // 쉼표 구분 문자열
 - `tag_ids` (Integer[]) → `tag_ids` (String, 쉼표 구분)
 - `image` 필드가 **필수**로 변경
 
-**Swift 코드 수정 예시**:
-```swift
-// Before
-struct ReactionCreate: Encodable {
-    let artworkId: Int
-    let visitorId: Int
-    let visitId: Int?
-    let comment: String?
-    let imageUrl: String?      // ← URL 문자열
-    let tagIds: [Int]?         // ← Integer 배열
-}
-
-// JSON으로 전송
-let data = try JSONEncoder().encode(request)
-
-
-// After
-func createReaction(
-    artworkId: Int,
-    visitorId: Int,
-    visitId: Int?,
-    comment: String?,
-    image: UIImage,          // ← 이미지 직접
-    tagIds: [Int]?
-) async throws {
-    var formData = MultipartFormData()
-    
-    // 필수 필드
-    formData.append("\(artworkId)".data(using: .utf8)!, withName: "artwork_id")
-    formData.append("\(visitorId)".data(using: .utf8)!, withName: "visitor_id")
-    
-    // 선택 필드
-    if let visitId = visitId {
-        formData.append("\(visitId)".data(using: .utf8)!, withName: "visit_id")
-    }
-    if let comment = comment {
-        formData.append(comment.data(using: .utf8)!, withName: "comment")
-    }
-    
-    // 이미지 (필수!)
-    let imageData = image.jpegData(compressionQuality: 0.8)!
-    formData.append(imageData, withName: "image", fileName: "photo.jpg", mimeType: "image/jpeg")
-    
-    // 태그 (쉼표 구분 문자열)
-    if let tagIds = tagIds, !tagIds.isEmpty {
-        let tagIdsString = tagIds.map { "\($0)" }.joined(separator: ",")
-        formData.append(tagIdsString.data(using: .utf8)!, withName: "tag_ids")
-    }
-    
-    // multipart/form-data로 전송
-    // ...
-}
-```
-
 **장점**:
 - 이미지를 S3에 먼저 업로드할 필요 없음
 - 한 번의 요청으로 반응 생성 + 이미지 업로드
@@ -575,7 +471,7 @@ let categoryName = tag.category.name  // 추가 정보 사용 가능!
 ### 1. Swagger UI 테스트
 
 ```
-http://3.35.190.213:8000/docs
+http://x.xx.xxx.xxx:8000/docs
 → POST /api/v1/artworks/match
 → Try it out
 → image_base64에 이미지 base64 입력
@@ -624,9 +520,7 @@ let imageData = image.jpegData(compressionQuality: 0.8)
 
 ## 🔗 관련 링크 (테스트 서버)
 
-- **API 문서**: http://3.35.190.213:8000/docs
-- **OpenAPI 스펙**: http://3.35.190.213:8000/openapi.json
-- **Health Check**: http://3.35.190.213:8000/health
+- **API 문서**: 팀 노션 API 기능 명세서 페이지 참고
 
 ---
 
