@@ -8,12 +8,11 @@
 
 ## 📋 목차
 
-- [[🆕 새로 추가된 API](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#-%EC%83%88%EB%A1%9C-%EC%B6%94%EA%B0%80%EB%90%9C-api)](#-새로-추가된-api)
-- [[🔄 변경된 API (Breaking Changes)](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#-%EB%B3%80%EA%B2%BD%EB%90%9C-api-breaking-changes)](#-변경된-api-breaking-changes)
-- [[📊 Schema 변경사항](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#-schema-%EB%B3%80%EA%B2%BD%EC%82%AC%ED%95%AD)](#-schema-변경사항)
-- [[🔐 인증 헤더](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#-%EC%9D%B8%EC%A6%9D-%ED%97%A4%EB%8D%94)](#-인증-헤더)
-- [[📱 iOS 연동 가이드](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#-ios-%EC%97%B0%EB%8F%99-%EA%B0%80%EC%9D%B4%EB%93%9C)](#-ios-연동-가이드)
-- [[⚠️ 주의사항](https://claude.ai/chat/508e5124-bc5b-420c-b2ac-3f5c867d1e1c#%EF%B8%8F-%EC%A3%BC%EC%9D%98%EC%82%AC%ED%95%AD)](#️-주의사항)
+- 새로 추가된 API
+- 변경된 API
+- 스키마 변경사항
+- 인증 헤더
+- 주의사항
 
 ---
 
@@ -1169,13 +1168,3 @@ struct ArtistMessage: Codable {
 - `ReactionResponse`: `artwork_title`, `visitor_name`, `tags`
 - `ReactionDetail`: `visit`, `artist_emojis`, `artist_messages`
 - `VisitHistoryResponse`: `visitor_name`, `exhibition_title`, `reaction_count`
-
----
-
-## 📞 문의
-
-문제가 발생하면 GitHub Issues 또는 팀 Slack으로 연락주세요!
-
----
-
-**끝! 🎉**
