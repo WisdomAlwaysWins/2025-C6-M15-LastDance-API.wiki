@@ -52,47 +52,6 @@ Content-Type: application/json
 
 ---
 
-#### `POST /api/v1/artists/{artist_id}/regenerate-login-code` - 로그인 코드 재생성 ✨
-
-**Request:**
-```http
-POST /api/v1/artists/1/regenerate-login-code
-X-API-Key: your-admin-key
-```
-
-**Response (200 OK):**
-```json
-{
-  "id": 1,
-  "uuid": "a1b2c3d4-...",
-  "name": "김작가",
-  "login_code": "cD4#y7",
-  "login_code_created_at": "2025-11-14T10:00:00Z"
-}
-```
-
----
-
-#### `POST /api/v1/artists/batch/generate-login-codes` - 일괄 코드 생성 ✨
-
-로그인 코드가 없는 모든 작가에게 코드를 생성합니다.
-
-**Request:**
-```http
-POST /api/v1/artists/batch/generate-login-codes
-X-API-Key: your-admin-key
-```
-
-**Response (200 OK):**
-```json
-{
-  "message": "3명의 작가에게 로그인 코드를 생성했습니다",
-  "count": 3
-}
-```
-
----
-
 ### 2. 작가 이모지 시스템 ✨
 
 #### `POST /api/v1/reactions/{reaction_id}/artist-emoji` - 이모지 남기기
@@ -111,7 +70,7 @@ X-Artist-UUID: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 ```
 
 **Parameters:**
-- `emoji_type`: `emoji_1`, `emoji_2`, `emoji_3`, `emoji_4`, `emoji_5` 중 하나
+- `emoji_type`: `emoji_heart`, `emoji_like`, `emoji_surprise`, `emoji_sad`, `emoji_laugh` 중 하나
 
 **Response (201 Created):**
 ```json
@@ -123,7 +82,7 @@ X-Artist-UUID: a1b2c3d4-e5f6-7890-abcd-ef1234567890
     "name": "김작가"
   },
   "reaction_id": 1,
-  "emoji_type": "emoji_1",
+  "emoji_type": "emoji_like",
   "created_at": "2025-11-14T15:00:00Z"
 }
 ```
