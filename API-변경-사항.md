@@ -399,7 +399,7 @@ visitor_id=1&exhibition_title=테스트 전시회
       "id": 1,
       "artist_id": 1,
       "artist_name": "김작가",
-      "emoji_type": "emoji_1",
+      "emoji_type": "emoji_like",
       "created_at": "2025-11-14T15:00:00Z"
     }
   ],
@@ -628,7 +628,7 @@ visitor_id=1&exhibition_title=테스트 전시회
 #### `ArtistReactionEmojiCreate`
 ```json
 {
-  "emoji_type": "string"  // emoji_1 ~ emoji_5
+  "emoji_type": "string"  // emoji_heart, emoji_like, emoji_surprise, emoji_sad, emoji_laugh
 }
 ```
 
@@ -985,7 +985,7 @@ X-API-Key: your-admin-key
 let request = ArtistLoginRequest(loginCode: "aB3!x9")
 let response = try await artistLogin(request)
 
-// 2. UUID 저장 (Keychain 권장)
+// 2. UUID 저장 (Keychain이나 UserDefault 권장)
 KeychainWrapper.standard.set(response.uuid, forKey: "artist_uuid")
 
 // 3. 이후 API 호출 시 헤더 추가
